@@ -27,6 +27,7 @@ customize your project for almost any device – be it Mobile, Web or WebApp –
 
 ## Table of Contents
 
+* [CI/CD y Despliegue en Producción](#cicd-y-despliegue-en-producción)
 * [Versions](#versions)
 * [CoreUI Pro](#coreui-pro)
 * [Data Grid](#data-grid)
@@ -40,6 +41,24 @@ customize your project for almost any device – be it Mobile, Web or WebApp –
 * [Creators](#creators)
 * [Community](#community)
 * [Copyright and License](#copyright-and-license)
+
+## CI/CD y Despliegue en Producción
+
+Este proyecto cuenta con un pipeline automatizado de **Integración Continua (CI)** y **Despliegue Continuo (CD)** publicado en **`https://slaflow.appsistem.wiki`**:
+
+```mermaid
+flowchart LR
+    A["PR (development -> master)"] --> B["CI: Build + Vitest + Playwright"]
+    B -->|"Merge a master"| C["CD: Docker Multi-stage -> GHCR"]
+    C --> D["Deploy SSH al VPS (/opt/si-app)"]
+    D --> E["Caddy HTTPS (slaflow.appsistem.wiki)"]
+```
+
+- **CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** En cada Pull Request hacia `development` o `master`, ejecuta en paralelo el build de producción, pruebas unitarias/integración (Vitest) y pruebas E2E (Playwright).
+- **Contenerización ([`Dockerfile`](Dockerfile), [`nginx.conf`](nginx.conf)):** Imagen Docker multi-stage (`node:22-alpine` → `nginx:1.27-alpine`) con compresión gzip, fallback SPA, cabeceras de seguridad, caché diferenciada y `/health`.
+- **CD ([`.github/workflows/cd.yml`](.github/workflows/cd.yml)):** Al hacer merge en `master`, publica la imagen en GitHub Container Registry (`ghcr.io`) y actualiza automáticamente el servicio `frontend` en el VPS vía SSH detrás de Caddy con HTTPS automático (TLS 1.3).
+
+> Consulta el informe técnico completo (incluyendo generación de `VPS_SSH_KEY`, configuración de secretos en GitHub Actions y setup del VPS) en **[docs/ci-cd.md](docs/ci-cd.md)**.
 
 ## Versions
 
